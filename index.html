@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>나의 운동 기록</title>
+<style>
+:root{--bg:#f3f6fa;--card:#fff;--text:#17212f;--sub:#697588;--line:#e4e9f0;--main:#2f6fed}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--text);line-height:1.45;padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.3;cursor:default}
+header{padding:8px 4px}
+h1{font-size:1.5rem}
+header p{color:var(--sub);font-size:.95rem}
+.card{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 2px 12px rgba(20,40,80,.06)}
+h2{font-size:1.05rem;margin-bottom:12px}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.nav button{width:44px;height:44px;border-radius:12px;background:var(--bg);font-size:1.4rem}
+.nav strong{font-size:1.1rem;text-align:center}
+.item{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 16px;margin-top:10px;border:2px solid var(--line);border-radius:16px;text-align:left;font-size:1.1rem;font-weight:600}
+.item .icon{font-size:1.7rem}
+.item .name{flex:1;word-break:keep-all;overflow-wrap:anywhere}
+.item .check{width:30px;height:30px;border-radius:50%;border:2px solid #c5cedb;display:grid;place-items:center;color:#fff;flex:none}
+.item.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff)}
+.item.on .check{background:var(--c);border-color:var(--c)}
+.total{background:linear-gradient(135deg,#2f6fed,#6b4de6);color:#fff;border-radius:16px;padding:16px;text-align:center;margin-bottom:12px}
+.total b{font-size:2.2rem;display:block;line-height:1.2}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{border-radius:16px;padding:14px;background:color-mix(in srgb,var(--c) 10%,#fff)}
+.stat span{font-size:.92rem;display:block}
+.stat b{font-size:1.7rem;color:var(--c)}
+.bar{display:grid;grid-template-columns:92px 1fr 40px;gap:8px;align-items:center;margin-top:12px;font-size:.9rem}
+.bar .track{height:18px;background:var(--bg);border-radius:9px;overflow:hidden}
+.bar .fill{height:100%;background:var(--c);border-radius:9px;transition:width .3s}
+.bar em{font-style:normal;text-align:right;font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .dow{font-size:.8rem;color:var(--sub);padding:4px 0}
+.cal button{min-height:48px;border-radius:10px;background:var(--bg);font-size:.9rem;padding:4px 0;border:2px solid transparent}
+.cal button.sel{border-color:var(--main);background:#e8f0ff}
+.cal button.today{font-weight:800;color:var(--main)}
+.dots{display:flex;justify-content:center;flex-wrap:wrap;gap:2px;min-height:7px;margin-top:3px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips button{padding:8px 12px;border-radius:999px;background:var(--bg);font-size:.88rem;min-height:40px}
+.chips button.on{background:var(--text);color:#fff}
+.trend{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;height:160px}
+.col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:.72rem;color:var(--sub);min-width:0}
+.col div{width:100%;border-radius:5px 5px 0 0;background:var(--c)}
+.col small{font-size:.65rem;white-space:nowrap;margin-top:4px}
+.row{display:flex;gap:8px}
+input[type=text]{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;background:var(--main);color:#fff;font-weight:600;white-space:nowrap}
+.btn.light{background:var(--bg);color:var(--text);flex:1}
+.hint{font-size:.85rem;color:var(--sub);margin:10px 0}
+.del{display:flex;justify-content:space-between;align-items:center;padding:4px 0}
+.del button{color:#d33;min-height:40px;padding:0 10px}
+#warn{display:none;background:#fff1d6;border-radius:12px;padding:12px;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>💪 나의 운동 기록</h1><p>오늘 한 운동을 눌러서 체크하세요</p></header>
+  <div id="warn">⚠️ 이 화면에서는 기록이 저장되지 않습니다. Chrome이나 Safari에서 열어 주세요.</div>
+
+  <section class="card">
+    <div class="nav"><button id="prevDay" aria-label="이전 날">‹</button><strong id="dayTitle"></strong><button id="nextDay" aria-label="다음 날">›</button></div>
+    <div id="checklist"></div>
+  </section>
+
+  <section class="card">
+    <div class="nav"><button id="prevMonth" aria-label="이전 달">‹</button><strong id="monthTitle"></strong><button id="nextMonth" aria-label="다음 달">›</button></div>
+    <div class="total">운동한 날<b id="total"></b></div>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section class="card"><h2>📊 종목별 운동 일수</h2><div id="bars"></div></section>
+
+  <section class="card"><h2>📅 운동 달력</h2><div class="cal" id="cal"></div><p class="hint">날짜를 누르면 그날 기록을 고칠 수 있어요.</p></section>
+
+  <section class="card"><h2 id="trendTitle"></h2><div class="chips" id="chips"></div><div class="trend" id="trend"></div></section>
+
+  <section class="card">
+    <h2>⚙️ 운동 항목 · 백업</h2>
+    <form class="row" id="addForm"><input type="text" id="newName" maxlength="12" placeholder="새 운동 (예: 자전거)"><button class="btn">추가</button></form>
+    <div id="custom"></div>
+    <p class="hint">기록은 이 휴대폰(컴퓨터)의 브라우저에 저장됩니다. 방문 기록·사이트 데이터를 지우면 사라질 수 있으니 가끔 백업해 두세요.</p>
+    <div class="row"><button class="btn light" id="export">백업 저장</button><button class="btn light" id="import">백업 불러오기</button></div>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </section>
+</main>
+
+<script>
+const KEY='myExerciseLog.v1';
+const BASE=[
+ {id:'swim',name:'수영',icon:'🏊',color:'#1683d8'},
+ {id:'walk',name:'걷기',icon:'🚶',color:'#2e9e5b'},
+ {id:'badminton',name:'배드민턴',icon:'🏸',color:'#e8741a'},
+ {id:'aqua',name:'물속 걷기',icon:'💧',color:'#0f9fa8'}
+];
+const EXTRA=['#8a56d6','#d6467e','#a06a2c','#5966c9'];
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>{const d=new Date();d.setHours(12,0,0,0);return d};
+
+let data={custom:[],records:{}};
+let canSave=true;
+function clean(o){
+  const out={custom:[],records:{}};
+  if(!o||typeof o.records!=='object'||!o.records)throw new Error('형식 오류');
+  (Array.isArray(o.custom)?o.custom:[]).forEach(c=>{
+    if(c&&/^c\d+$/.test(c.id)&&typeof c.name==='string')
+      out.custom.push({id:c.id,name:c.name,icon:'⭐',color:/^#[0-9a-f]{6}$/i.test(c.color)?c.color:EXTRA[0]});
+  });
+  for(const [k,v] of Object.entries(o.records))
+    if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&Array.isArray(v))out.records[k]=v.filter(x=>typeof x==='string');
+  return out;
+}
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(raw)data=clean(JSON.parse(raw));
+    localStorage.setItem(KEY+'.test','1');localStorage.removeItem(KEY+'.test');
+  }catch(e){canSave=false;$('warn').style.display='block'}
+}
+function save(){
+  if(!canSave)return;
+  try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){$('warn').style.display='block'}
+}
+
+let selected=today();
+let month=new Date(selected.getFullYear(),selected.getMonth(),1,12);
+let filter='all';
+const items=()=>BASE.concat(data.custom);
+const done=k=>(data.records[k]||[]).filter(id=>items().some(i=>i.id===id));
+
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+function monthCount(y,m,id){
+  const prefix=`${y}-${pad(m+1)}-`;
+  return Object.keys(data.records).filter(k=>k.startsWith(prefix)&&(id==='all'?done(k).length:done(k).includes(id))).length;
+}
+
+function render(){
+  const now=today(),y=month.getFullYear(),m=month.getMonth(),days=new Date(y,m+1,0).getDate();
+  const week='일월화수목금토';
+
+  $('dayTitle').textContent=`${selected.getMonth()+1}월 ${selected.getDate()}일 (${week[selected.getDay()]})${key(selected)===key(now)?' · 오늘':''}`;
+  $('nextDay').disabled=key(selected)>=key(now);
+  $('checklist').replaceChildren(...items().map(it=>{
+    const on=done(key(selected)).includes(it.id);
+    const b=el('button','item'+(on?' on':''));
+    b.style.setProperty('--c',it.color);b.setAttribute('aria-pressed',on);
+    b.append(el('span','icon',it.icon),el('span','name',it.name),el('span','check',on?'✓':''));
+    b.onclick=()=>toggle(it.id);
+    return b;
+  }));
+
+  $('monthTitle').textContent=`${y}년 ${m+1}월`;
+  $('nextMonth').disabled=y===now.getFullYear()&&m===now.getMonth();
+  $('total').textContent=monthCount(y,m,'all')+'일';
+  $('stats').replaceChildren(...items().map(it=>{
+    const d=el('div','stat');d.style.setProperty('--c',it.color);
+    d.append(el('span','',`${it.icon} ${it.name}`),el('b','',monthCount(y,m,it.id)+'일'));
+    return d;
+  }));
+  $('bars').replaceChildren(...items().map(it=>{
+    const n=monthCount(y,m,it.id),row=el('div','bar'),track=el('div','track'),fill=el('div','fill');
+    row.style.setProperty('--c',it.color);fill.style.width=(n/days*100)+'%';track.append(fill);
+    row.append(el('span','',it.name),track,el('em','',n+'일'));
+    return row;
+  }));
+
+  const cells=[...week].map(w=>el('div','dow',w));
+  for(let i=0;i<new Date(y,m,1).getDay();i++)cells.push(el('div'));
+  for(let n=1;n<=days;n++){
+    const d=new Date(y,m,n,12),k=key(d),b=el('button','',String(n)),dots=el('div','dots');
+    if(k===key(selected))b.classList.add('sel');
+    if(k===key(now))b.classList.add('today');
+    b.disabled=k>key(now);
+    const ids=done(k);
+    ids.forEach(id=>{const dot=el('i');dot.style.setProperty('--c',items().find(i=>i.id===id).color);dots.append(dot)});
+    b.setAttribute('aria-label',`${m+1}월 ${n}일, 운동 ${ids.length}개`);
+    b.append(dots);
+    b.onclick=()=>{selected=d;render();$('dayTitle').scrollIntoView({behavior:'smooth',block:'center'})};
+    cells.push(b);
+  }
+  $('cal').replaceChildren(...cells);
+
+  $('trendTitle').textContent=`📈 ${y}년 월별 운동 일수`;
+  $('chips').replaceChildren(...[{id:'all',name:'전체'},...items()].map(it=>{
+    const b=el('button',filter===it.id?'on':'',it.name);
+    b.onclick=()=>{filter=it.id;render()};return b;
+  }));
+  const counts=Array.from({length:12},(_,i)=>monthCount(y,i,filter));
+  const color=filter==='all'?'#2f6fed':items().find(i=>i.id===filter).color;
+  $('trend').replaceChildren(...counts.map((n,i)=>{
+    const c=el('div','col'),bar=el('div');c.style.setProperty('--c',color);
+    bar.style.height=(n/31*115)+'px';
+    c.append(el('span','',n?String(n):''),bar,el('small','',(i+1)+'월'));
+    return c;
+  }));
+
+  $('custom').replaceChildren(...data.custom.map(it=>{
+    const row=el('div','del'),b=el('button','','삭제');
+    b.onclick=()=>{
+      if(!confirm(`'${it.name}' 항목과 그 기록을 삭제할까요?`))return;
+      data.custom=data.custom.filter(c=>c.id!==it.id);
+      for(const k in data.records)data.records[k]=data.records[k].filter(x=>x!==it.id);
+      if(filter===it.id)filter='all';
+      save();render();
+    };
+    row.append(el('span','','⭐ '+it.name),b);return row;
+  }));
+}
+
+function toggle(id){
+  const k=key(selected),list=new Set(data.records[k]||[]);
+  list.has(id)?list.delete(id):list.add(id);
+  if(list.size)data.records[k]=[...list];else delete data.records[k];
+  save();render();
+}
+function moveDay(n){
+  const d=new Date(selected);d.setDate(d.getDate()+n);
+  if(key(d)>key(today()))return;
+  selected=d;month=new Date(d.getFullYear(),d.getMonth(),1,12);render();
+}
+$('prevDay').onclick=()=>moveDay(-1);
+$('nextDay').onclick=()=>moveDay(1);
+$('prevMonth').onclick=()=>{month.setMonth(month.getMonth()-1);render()};
+$('nextMonth').onclick=()=>{month.setMonth(month.getMonth()+1);render()};
+$('addForm').onsubmit=e=>{
+  e.preventDefault();
+  const name=$('newName').value.trim();
+  if(!name)return;
+  if(items().some(i=>i.name===name))return alert('이미 있는 항목이에요.');
+  data.custom.push({id:'c'+Date.now(),name,icon:'⭐',color:EXTRA[data.custom.length%EXTRA.length]});
+  $('newName').value='';save();render();
+};
+$('export').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  a.download=`운동기록-백업-${key(today())}.json`;
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('import').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';
+  if(!f)return;
+  try{
+    const next=clean(JSON.parse(await f.text()));
+    if(!confirm('현재 기록을 백업 파일 내용으로 바꿀까요?'))return;
+    data=next;filter='all';save();render();
+  }catch(err){alert('백업 파일을 읽을 수 없어요.')}
+};
+// 앱을 켜 둔 채 날짜가 바뀌면 오늘로 이동
+let lastDay=key(today());
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&key(today())!==lastDay){
+    lastDay=key(today());selected=today();month=new Date(selected.getFullYear(),selected.getMonth(),1,12);render();
+  }
+});
+load();render();
+</script>
+</body>
+</html>
